@@ -5,13 +5,9 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
 #include "MacroManager.hpp"
+#include "BotUI.hpp"
 
 using namespace geode::prelude;
-
-class UniversalBotPopup : public geode::Popup {
-public:
-    static UniversalBotPopup* create();
-};
 
 static std::vector<uint64_t> g_checkpointTicks;
 
