@@ -1,111 +1,220 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PauseLayer.hpp>
+#include <Geode/modify/UILayer.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
+#include <Geode/ui/Popup.hpp>
+#include <Geode/ui/GeodeUI.hpp>
 #include "MacroManager.hpp"
 
 using namespace geode::prelude;
 
-class $modify(BotPauseLayer, PauseLayer) {
-    void customSetup() {
-        PauseLayer::customSetup();
+class UniversalBotPopup : public geode::Popup {
+protected:
+    int m_currentTab = 0;
+    CCNode* m_tabContainer = nullptr;
+    CCLabelBMFont* m_statusLabel = nullptr;
+    CCLabelBMFont* m_speedLabel = nullptr;
 
-        // Find Geode's standard left-side vertical menu on the PauseLayer
-        auto leftMenu = this->getChildByID("left-button-menu");
-        if (!leftMenu) {
-            auto winSize = CCDirector::get()->getWinSize();
-            auto fallback = CCMenu::create();
-            fallback->setPosition({ 35.f, winSize.height / 2.f });
-            fallback->setLayout(
-                ColumnLayout::create()
-                    ->setGap(8.f)
-                    ->setAxisAlignment(AxisAlignment::Center)
-            );
-            this->addChild(fallback, 100);
-            leftMenu = fallback;
-        }
+    bool init() override {
+        if (!Popup::init(380.f, 255.f, "GJ_square01.png")) return false;
+        this->setTitle("UniversalBot v0.3.0");
 
-        // 1. Toggle Record / Play / Off button
-        auto modeLbl = CCLabelBMFont::create("REC", "bigFont.fnt");
-        modeLbl->setScale(0.45f);
-        auto modeSpr = CircleButtonSprite::create(
-            modeLbl,
-            CircleBaseColor::Green,
-            CircleBaseSize::Small
-        );
-        auto modeBtn = CCMenuItemSpriteExtra::create(
-            modeSpr,
-            this,
-            menu_selector(BotPauseLayer::onToggleMode)
-        );
-        modeBtn->setID("universalbot-mode-btn"_spr);
-        leftMenu->addChild(modeBtn);
+        auto winSize = m_mainLayer->getContentSize();
 
-        // 2. Export Macro button
-        auto expLbl = CCLabelBMFont::create("EXP", "bigFont.fnt");
-        expLbl->setScale(0.45f);
-        auto expSpr = CircleButtonSprite::create(
-            expLbl,
-            CircleBaseColor::DarkAqua,
-            CircleBaseSize::Small
-        );
-        auto expBtn = CCMenuItemSpriteExtra::create(
-            expSpr,
-            this,
-            menu_selector(BotPauseLayer::onExport)
-        );
-        expBtn->setID("universalbot-export-btn"_spr);
-        leftMenu->addChild(expBtn);
+        auto tabMenu = CCMenu::create();
+        tabMenu->setPosition({ winSize.width / 2.f, winSize.height - 46.f });
+        tabMenu->setLayout(RowLayout::create()->setGap(10.f));
+        m_mainLayer->addChild(tabMenu);
 
-        // 3. Load Macro button
-        auto impLbl = CCLabelBMFont::create("LOAD", "bigFont.fnt");
-        impLbl->setScale(0.4f);
-        auto impSpr = CircleButtonSprite::create(
-            impLbl,
-            CircleBaseColor::Blue,
-            CircleBaseSize::Small
+        auto botTab = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Bot", "goldFont.fnt", "GJ_button_01.png", 0.6f),
+            this, menu_selector(UniversalBotPopup::onTabBot)
         );
-        auto impBtn = CCMenuItemSpriteExtra::create(
-            impSpr,
-            this,
-            menu_selector(BotPauseLayer::onImport)
+        auto visTab = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Visuals", "goldFont.fnt", "GJ_button_02.png", 0.6f),
+            this, menu_selector(UniversalBotPopup::onTabVisuals)
         );
-        impBtn->setID("universalbot-import-btn"_spr);
-        leftMenu->addChild(impBtn);
+        auto infoTab = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("Settings & Info", "goldFont.fnt", "GJ_button_04.png", 0.6f),
+            this, menu_selector(UniversalBotPopup::onTabInfo)
+        );
 
-        leftMenu->updateLayout();
+        tabMenu->addChild(botTab);
+        tabMenu->addChild(visTab);
+        tabMenu->addChild(infoTab);
+        tabMenu->updateLayout();
+
+        m_tabContainer = CCNode::create();
+        m_tabContainer->setContentSize(winSize);
+        m_mainLayer->addChild(m_tabContainer);
+
+        this->buildTab(0);
+        return true;
     }
 
-    void onToggleMode(CCObject*) {
+    void buildTab(int tab) {
+        m_currentTab = tab;
+        m_tabContainer->removeAllChildren();
+        m_statusLabel = nullptr;
+        m_speedLabel = nullptr;
+
         auto& mgr = MacroManager::get();
-        if (mgr.state == BotState::Off) {
-            mgr.inputs.clear();
-            mgr.state = BotState::Record;
-            FLAlertLayer::create("UniversalBot", "Mode: RECORDING (240 TPS)", "OK")->show();
-        } else if (mgr.state == BotState::Record) {
-            mgr.state = BotState::Playback;
-            FLAlertLayer::create("UniversalBot", "Mode: PLAYBACK", "OK")->show();
-        } else {
-            mgr.state = BotState::Off;
-            FLAlertLayer::create("UniversalBot", "Mode: OFF", "OK")->show();
+        auto winSize = m_mainLayer->getContentSize();
+        auto menu = CCMenu::create();
+        menu->setPosition({ 0.f, 0.f });
+        m_tabContainer->addChild(menu);
+
+        if (tab == 0) {
+            m_statusLabel = CCLabelBMFont::create("", "goldFont.fnt");
+            m_statusLabel->setScale(0.52f);
+            m_statusLabel->setPosition({ winSize.width / 2.f, winSize.height - 76.f });
+            m_tabContainer->addChild(m_statusLabel);
+
+            auto offBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Off", "goldFont.fnt", "GJ_button_06.png", 0.7f),
+                this, menu_selector(UniversalBotPopup::onSetOff)
+            );
+            offBtn->setPosition({ winSize.width / 2.f - 95.f, winSize.height - 110.f });
+            menu->addChild(offBtn);
+
+            auto recBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Record", "goldFont.fnt", "GJ_button_01.png", 0.7f),
+                this, menu_selector(UniversalBotPopup::onSetRecord)
+            );
+            recBtn->setPosition({ winSize.width / 2.f, winSize.height - 110.f });
+            menu->addChild(recBtn);
+
+            auto playBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Play", "goldFont.fnt", "GJ_button_02.png", 0.7f),
+                this, menu_selector(UniversalBotPopup::onSetPlay)
+            );
+            playBtn->setPosition({ winSize.width / 2.f + 95.f, winSize.height - 110.f });
+            menu->addChild(playBtn);
+
+            auto frameToggle = CCMenuItemToggler::createWithStandardSprites(
+                this, menu_selector(UniversalBotPopup::onToggleFrameAdvance), 0.7f
+            );
+            frameToggle->toggle(mgr.frameAdvance);
+            frameToggle->setPosition({ winSize.width / 2.f - 115.f, winSize.height - 152.f });
+            menu->addChild(frameToggle);
+
+            auto frameLbl = CCLabelBMFont::create("Frame Adv", "bigFont.fnt");
+            frameLbl->setScale(0.4f);
+            frameLbl->setAnchorPoint({ 0.f, 0.5f });
+            frameLbl->setPosition({ winSize.width / 2.f - 95.f, winSize.height - 152.f });
+            m_tabContainer->addChild(frameLbl);
+
+            auto speedBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Speed", "goldFont.fnt", "GJ_button_04.png", 0.6f),
+                this, menu_selector(UniversalBotPopup::onCycleSpeed)
+            );
+            speedBtn->setPosition({ winSize.width / 2.f + 25.f, winSize.height - 152.f });
+            menu->addChild(speedBtn);
+
+            m_speedLabel = CCLabelBMFont::create("", "bigFont.fnt");
+            m_speedLabel->setScale(0.42f);
+            m_speedLabel->setPosition({ winSize.width / 2.f + 105.f, winSize.height - 152.f });
+            m_tabContainer->addChild(m_speedLabel);
+
+            auto expBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Export", "goldFont.fnt", "GJ_button_01.png", 0.65f),
+                this, menu_selector(UniversalBotPopup::onExport)
+            );
+            expBtn->setPosition({ winSize.width / 2.f - 95.f, 34.f });
+            menu->addChild(expBtn);
+
+            auto impBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Load", "goldFont.fnt", "GJ_button_02.png", 0.65f),
+                this, menu_selector(UniversalBotPopup::onImport)
+            );
+            impBtn->setPosition({ winSize.width / 2.f, 34.f });
+            menu->addChild(impBtn);
+
+            auto clrBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Clear", "goldFont.fnt", "GJ_button_06.png", 0.65f),
+                this, menu_selector(UniversalBotPopup::onClear)
+            );
+            clrBtn->setPosition({ winSize.width / 2.f + 95.f, 34.f });
+            menu->addChild(clrBtn);
+
+            this->refreshLabels();
+        }
+        else if (tab == 1) {
+            auto ldmToggle = CCMenuItemToggler::createWithStandardSprites(
+                this, menu_selector(UniversalBotPopup::onToggleLDM), 0.75f
+            );
+            ldmToggle->toggle(mgr.autoLDM);
+            ldmToggle->setPosition({ winSize.width / 2.f - 115.f, winSize.height - 95.f });
+            menu->addChild(ldmToggle);
+
+            auto ldmLbl = CCLabelBMFont::create("Auto Low Detail Mode (LDM)", "bigFont.fnt");
+            ldmLbl->setScale(0.42f);
+            ldmLbl->setAnchorPoint({ 0.f, 0.5f });
+            ldmLbl->setPosition({ winSize.width / 2.f - 90.f, winSize.height - 95.f });
+            m_tabContainer->addChild(ldmLbl);
+
+            auto shakeToggle = CCMenuItemToggler::createWithStandardSprites(
+                this, menu_selector(UniversalBotPopup::onToggleShake), 0.75f
+            );
+            shakeToggle->toggle(mgr.disableShake);
+            shakeToggle->setPosition({ winSize.width / 2.f - 115.f, winSize.height - 135.f });
+            menu->addChild(shakeToggle);
+
+            auto shakeLbl = CCLabelBMFont::create("Disable Camera Shake", "bigFont.fnt");
+            shakeLbl->setScale(0.42f);
+            shakeLbl->setAnchorPoint({ 0.f, 0.5f });
+            shakeLbl->setPosition({ winSize.width / 2.f - 90.f, winSize.height - 135.f });
+            m_tabContainer->addChild(shakeLbl);
+
+            auto safeToggle = CCMenuItemToggler::createWithStandardSprites(
+                this, menu_selector(UniversalBotPopup::onToggleSafeMode), 0.75f
+            );
+            safeToggle->toggle(mgr.safeMode);
+            safeToggle->setPosition({ winSize.width / 2.f - 115.f, winSize.height - 175.f });
+            menu->addChild(safeToggle);
+
+            auto safeLbl = CCLabelBMFont::create("Safe Mode (No Leaderboard Progress)", "bigFont.fnt");
+            safeLbl->setScale(0.42f);
+            safeLbl->setAnchorPoint({ 0.f, 0.5f });
+            safeLbl->setPosition({ winSize.width / 2.f - 90.f, winSize.height - 175.f });
+            m_tabContainer->addChild(safeLbl);
+        }
+        else {
+            auto aboutText = CCLabelBMFont::create("UniversalBot v0.3.0 by Luna5941GamerYT", "goldFont.fnt");
+            aboutText->setScale(0.55f);
+            aboutText->setPosition({ winSize.width / 2.f, winSize.height - 88.f });
+            m_tabContainer->addChild(aboutText);
+
+            auto subText = CCLabelBMFont::create("240 TPS Cross-Version Bot & Visual Suite", "bigFont.fnt");
+            subText->setScale(0.38f);
+            subText->setPosition({ winSize.width / 2.f, winSize.height - 112.f });
+            m_tabContainer->addChild(subText);
+
+            auto settingsBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Mod Settings", "goldFont.fnt", "GJ_button_01.png", 0.68f),
+                this, menu_selector(UniversalBotPopup::onOpenGeodeSettings)
+            );
+            settingsBtn->setPosition({ winSize.width / 2.f, winSize.height - 152.f });
+            menu->addChild(settingsBtn);
+
+            auto changelogBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("Changelog", "goldFont.fnt", "GJ_button_02.png", 0.65f),
+                this, menu_selector(UniversalBotPopup::onShowChangelog)
+            );
+            changelogBtn->setPosition({ winSize.width / 2.f - 75.f, 38.f });
+            menu->addChild(changelogBtn);
+
+            auto aboutBtn = CCMenuItemSpriteExtra::create(
+                ButtonSprite::create("About Mod", "goldFont.fnt", "GJ_button_04.png", 0.65f),
+                this, menu_selector(UniversalBotPopup::onShowAbout)
+            );
+            aboutBtn->setPosition({ winSize.width / 2.f + 75.f, 38.f });
+            menu->addChild(aboutBtn);
         }
     }
 
-    void onExport(CCObject*) {
-        auto pl = PlayLayer::get();
-        std::string name = pl && pl->m_level ? pl->m_level->m_levelName : "custom_macro";
-        if (MacroManager::get().exportMacro(name)) {
-            FLAlertLayer::create("Exported", "Saved " + name + ".ubot.json to Geode save folder!", "OK")->show();
-        }
-    }
-
-    void onImport(CCObject*) {
-        auto pl = PlayLayer::get();
-        std::string name = pl && pl->m_level ? pl->m_level->m_levelName : "custom_macro";
-        if (MacroManager::get().importMacro(name + ".ubot.json")) {
-            MacroManager::get().state = BotState::Playback;
-            FLAlertLayer::create("Loaded", "Loaded macro & switched to Playback!", "OK")->show();
-        } else {
-            FLAlertLayer::create("Not Found", "No saved macro found for this level.", "OK")->show();
-        }
-    }
-};
+    void refreshLabels() {
+        auto& mgr = MacroManager::get();
+        if (m_statusLabel) {
+            std::string modeStr = "OFF";
+            if (mgr.state == BotState::Record) modeStr = "RECORDING";
