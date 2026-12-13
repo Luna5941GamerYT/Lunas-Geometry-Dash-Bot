@@ -12,9 +12,9 @@ enum class BotState {
 
 struct MacroInput {
     uint64_t tick;
-    int button;      // 1 = Jump/Action, 2 = Left, 3 = Right
-    bool down;       // true = push, false = release
-    bool isPlayer1;  // supports Dual gameplay (P1 & P2)
+    int button;
+    bool down;
+    bool isPlayer1;
 };
 
 class MacroManager {
@@ -26,6 +26,19 @@ public:
     size_t playbackIndex = 0;
     std::vector<MacroInput> inputs;
 
+    // Bot & Gameplay Toggles
+    bool safeMode = true;
+    bool frameAdvance = false;
+    int advanceFramesQueued = 0;
+    float speedhack = 1.0f;
+
+    // Visual & Performance Toggles (LDM + No Shake)
+    bool autoLDM = false;
+    bool disableShake = false;
+
+    void loadSettings();
+    void saveSettings();
+
     void resetTick();
     void recordInput(int button, bool down, bool isPlayer1);
     void trimAfterTick(uint64_t tick);
@@ -36,4 +49,3 @@ public:
 
     void downloadMacroFromURL(const std::string& url, const std::string& saveName);
 };
-
