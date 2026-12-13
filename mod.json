@@ -8,7 +8,27 @@
 	},
 	"id": "luna5941gameryt.universalbot",
 	"name": "UniversalBot",
-	"version": "v0.2.1",
+	"version": "v0.3.0",
 	"developer": "Luna5941GamerYT",
-	"description": "Cross-version macro bot, exporter, hub downloader, and ILL pathfinder."
+	"description": "Cross-version macro bot, visual toggles, and ILL pathfinder.",
+	"settings": {
+		"default-safe-mode": {
+			"type": "bool",
+			"name": "Safe Mode by Default",
+			"description": "Automatically prevent level completion while botting.",
+			"default": true
+		},
+		"auto-ldm": {
+			"type": "bool",
+			"name": "Force Low Detail Mode (LDM)",
+			"description": "Automatically enable Low Detail Mode when entering levels.",
+			"default": false
+		},
+		"disable-shake": {
+			"type": "bool",
+			"name": "Disable Camera Shake",
+			"description": "Block all camera shake triggers for clean botting and showcases.",
+			"default": false
+		}
+	}
 }
