@@ -1,5 +1,5 @@
 {
-	"geode": "v6.1.0",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091"
@@ -10,4 +10,3 @@
 	"developer": "Luna5941GamerYT",
 	"description": "Cross-version macro bot, exporter, hub downloader, and ILL pathfinder."
 }
-
