@@ -11,6 +11,20 @@ MacroManager& MacroManager::get() {
     return instance;
 }
 
+void MacroManager::loadSettings() {
+    auto mod = Mod::get();
+    safeMode = mod->getSettingValue<bool>("default-safe-mode");
+    autoLDM = mod->getSettingValue<bool>("auto-ldm");
+    disableShake = mod->getSettingValue<bool>("disable-shake");
+}
+
+void MacroManager::saveSettings() {
+    auto mod = Mod::get();
+    mod->setSettingValue<bool>("default-safe-mode", safeMode);
+    mod->setSettingValue<bool>("auto-ldm", autoLDM);
+    mod->setSettingValue<bool>("disable-shake", disableShake);
+}
+
 void MacroManager::resetTick() {
     currentTick = 0;
     playbackIndex = 0;
@@ -50,8 +64,9 @@ bool MacroManager::exportMacro(const std::string& levelName) {
     }
     root["inputs"] = arr;
 
-    auto filePath = Mod::get()->getSaveDir() / "macros" / (levelName + ".ubot.json");
-    (void)file::createDirectoryAll(Mod::get()->getSaveDir() / "macros");
+    auto folder = Mod::get()->getSaveDir() / "macros";
+    (void)file::createDirectoryAll(folder);
+    auto filePath = folder / (levelName + ".ubot.json");
     auto res = file::writeString(filePath, root.dump());
     if (!res) return false;
 
