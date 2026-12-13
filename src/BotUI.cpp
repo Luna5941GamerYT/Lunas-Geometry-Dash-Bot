@@ -12,8 +12,7 @@ class $modify(BotPauseLayer, PauseLayer) {
         // Find Geode's standard left-side vertical menu on the PauseLayer
         auto leftMenu = this->getChildByID("left-button-menu");
         if (!leftMenu) {
-            // Fallback menu positioned safely relative to screen size
-            auto winSize = CCDirector::sharedDirector()->getWinSize();
+            auto winSize = CCDirector::get()->getWinSize();
             auto fallback = CCMenu::create();
             fallback->setPosition({ 35.f, winSize.height / 2.f });
             fallback->setLayout(
@@ -46,7 +45,7 @@ class $modify(BotPauseLayer, PauseLayer) {
         expLbl->setScale(0.45f);
         auto expSpr = CircleButtonSprite::create(
             expLbl,
-            CircleBaseColor::Cyan,
+            CircleBaseColor::DarkAqua,
             CircleBaseSize::Small
         );
         auto expBtn = CCMenuItemSpriteExtra::create(
@@ -110,4 +109,3 @@ class $modify(BotPauseLayer, PauseLayer) {
         }
     }
 };
-
