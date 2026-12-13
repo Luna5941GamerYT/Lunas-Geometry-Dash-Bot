@@ -29,34 +29,25 @@ class $modify(UniversalScheduler, CCScheduler) {
 };
 
 class $modify(UniversalGameLayer, GJBaseGameLayer) {
-    void processCommands(float dt) {
+    void processCommands(float dt, bool isHalfTick, bool isLastTick) {
         auto& mgr = MacroManager::get();
 
         if (mgr.state == BotState::Playback) {
             while (mgr.playbackIndex < mgr.inputs.size() &&
                    mgr.inputs[mgr.playbackIndex].tick <= mgr.currentTick) {
                 const auto& act = mgr.inputs[mgr.playbackIndex];
-                if (act.down) {
-                    GJBaseGameLayer::pushButton(act.button, act.isPlayer1);
-                } else {
-                    GJBaseGameLayer::releaseButton(act.button, act.isPlayer1);
-                }
+                GJBaseGameLayer::handleButton(act.down, act.button, act.isPlayer1);
                 mgr.playbackIndex++;
             }
         }
 
-        GJBaseGameLayer::processCommands(dt);
+        GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
         mgr.currentTick++;
     }
 
-    void pushButton(int button, bool player1) {
-        MacroManager::get().recordInput(button, true, player1);
-        GJBaseGameLayer::pushButton(button, player1);
-    }
-
-    void releaseButton(int button, bool player1) {
-        MacroManager::get().recordInput(button, false, player1);
-        GJBaseGameLayer::releaseButton(button, player1);
+    void handleButton(bool down, int button, bool isPlayer1) {
+        MacroManager::get().recordInput(button, down, isPlayer1);
+        GJBaseGameLayer::handleButton(down, button, isPlayer1);
     }
 
     void shakeCamera(float duration, float strength, float interval) {
@@ -66,13 +57,13 @@ class $modify(UniversalGameLayer, GJBaseGameLayer) {
 };
 
 class $modify(UniversalPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
         auto& mgr = MacroManager::get();
         if (level) {
             if (mgr.autoLDM) level->m_lowDetailModeToggled = true;
             if (mgr.disableShake) level->m_disableShakeToggled = true;
         }
-        return PlayLayer::init(level, useReplay, dontCreateObjects);
+        return PlayLayer::init(level, dontCreateObjects);
     }
 
     void resetLevel() {
@@ -104,4 +95,3 @@ class $modify(UniversalPlayLayer, PlayLayer) {
         PlayLayer::levelComplete();
     }
 };
-
