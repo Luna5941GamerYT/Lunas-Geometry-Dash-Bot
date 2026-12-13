@@ -2,11 +2,13 @@
 	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
-		"android": "2.2091"
+		"android": "2.2091",
+		"ios": "2.2091",
+		"mac": "2.2091"
 	},
 	"id": "luna5941gameryt.universalbot",
 	"name": "UniversalBot",
-	"version": "v0.2.0",
+	"version": "v0.2.1",
 	"developer": "Luna5941GamerYT",
 	"description": "Cross-version macro bot, exporter, hub downloader, and ILL pathfinder."
 }
