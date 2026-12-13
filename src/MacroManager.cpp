@@ -1,8 +1,8 @@
-#pragma once
 #include "MacroManager.hpp"
 #include <Geode/utils/web.hpp>
+#include <Geode/utils/file.hpp>
+#include <Geode/utils/async.hpp>
 #include <matjson.hpp>
-#include <fstream>
 
 using namespace geode::prelude;
 
@@ -29,8 +29,8 @@ void MacroManager::trimAfterTick(uint64_t tick) {
 
 std::filesystem::path MacroManager::getMacroFolder() {
     auto dir = Mod::get()->getSaveDir() / "macros";
-    std::filesystem::create_directories(dir);
-    return dir;
+    (void)file::createDirectoryAll(dir);
+    return dir.native();
 }
 
 bool MacroManager::exportMacro(const std::string& levelName) {
@@ -50,23 +50,21 @@ bool MacroManager::exportMacro(const std::string& levelName) {
     }
     root["inputs"] = arr;
 
-    auto filePath = getMacroFolder() / (levelName + ".ubot.json");
-    std::ofstream out(filePath);
-    if (!out.is_open()) return false;
-    out << root.dump();
-    out.close();
+    auto filePath = Mod::get()->getSaveDir() / "macros" / (levelName + ".ubot.json");
+    (void)file::createDirectoryAll(Mod::get()->getSaveDir() / "macros");
+    auto res = file::writeString(filePath, root.dump());
+    if (!res) return false;
 
-    log::info("Exported macro to {}", filePath.string());
+    log::info("Exported macro to {}", filePath);
     return true;
 }
 
 bool MacroManager::importMacro(const std::string& fileName) {
-    auto filePath = getMacroFolder() / fileName;
-    std::ifstream in(filePath);
-    if (!in.is_open()) return false;
+    auto filePath = Mod::get()->getSaveDir() / "macros" / fileName;
+    auto contentRes = file::readString(filePath);
+    if (!contentRes) return false;
 
-    std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    auto parsed = matjson::parse(content);
+    auto parsed = matjson::parse(contentRes.unwrap());
     if (!parsed) return false;
 
     auto root = parsed.unwrap();
@@ -86,17 +84,18 @@ bool MacroManager::importMacro(const std::string& fileName) {
 }
 
 void MacroManager::downloadMacroFromURL(const std::string& url, const std::string& saveName) {
-    auto req = web::WebRequest();
-    req.get(url).listen([this, saveName](web::WebResponse* res) {
-        if (res->ok()) {
-            auto text = res->string().unwrapOr("");
-            auto filePath = getMacroFolder() / (saveName + ".ubot.json");
-            std::ofstream out(filePath);
-            out << text;
-            out.close();
-            FLAlertLayer::create("UniversalBot", "Macro downloaded directly to device!", "OK")->show();
-        } else {
-            FLAlertLayer::create("Download Failed", "Could not fetch macro from server.", "OK")->show();
+    async::spawn(
+        web::WebRequest().get(url),
+        [saveName](web::WebResponse res) {
+            if (res.ok()) {
+                auto text = res.string().unwrapOr("");
+                auto folder = Mod::get()->getSaveDir() / "macros";
+                (void)file::createDirectoryAll(folder);
+                (void)file::writeString(folder / (saveName + ".ubot.json"), text);
+                FLAlertLayer::create("UniversalBot", "Macro downloaded directly to device!", "OK")->show();
+            } else {
+                FLAlertLayer::create("Download Failed", "Could not fetch macro from server.", "OK")->show();
+            }
         }
-    });
+    );
 }
