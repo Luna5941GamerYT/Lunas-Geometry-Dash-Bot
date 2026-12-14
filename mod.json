@@ -8,7 +8,7 @@
 	},
 	"id": "luna5941gameryt.universalbot",
 	"name": "UniversalBot",
-	"version": "v0.3.0",
+	"version": "v0.3.1",
 	"developer": "Luna5941GamerYT",
 	"description": "Cross-version macro bot, visual toggles, and ILL pathfinder.",
 	"settings": {
@@ -29,6 +29,12 @@
 			"name": "Disable Camera Shake",
 			"description": "Block all camera shake triggers for clean botting and showcases.",
 			"default": false
+		},
+		"block-playback-inputs": {
+			"type": "bool",
+			"name": "Disable Inputs During Playback",
+			"description": "Block manual player clicks/taps while a macro is playing so you do not mess up playback.",
+			"default": true
 		}
 	}
 }
