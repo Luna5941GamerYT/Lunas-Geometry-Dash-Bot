@@ -39,7 +39,9 @@ class $modify(UniversalGameLayer, GJBaseGameLayer) {
             while (mgr.playbackIndex < mgr.inputs.size() &&
                    mgr.inputs[mgr.playbackIndex].tick <= mgr.currentTick) {
                 const auto& act = mgr.inputs[mgr.playbackIndex];
+                mgr.isSimulatingInput = true;
                 GJBaseGameLayer::handleButton(act.down, act.button, act.isPlayer1);
+                mgr.isSimulatingInput = false;
                 mgr.playbackIndex++;
             }
         }
@@ -49,7 +51,17 @@ class $modify(UniversalGameLayer, GJBaseGameLayer) {
     }
 
     void handleButton(bool down, int button, bool isPlayer1) {
-        MacroManager::get().recordInput(button, down, isPlayer1);
+        auto& mgr = MacroManager::get();
+
+        // Block real player inputs while macro playback is running if enabled
+        if (mgr.state == BotState::Playback && mgr.blockPlaybackInputs && !mgr.isSimulatingInput) {
+            return;
+        }
+
+        if (mgr.state == BotState::Record && !mgr.isSimulatingInput) {
+            mgr.recordInput(button, down, isPlayer1);
+        }
+
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
     }
 
@@ -66,13 +78,34 @@ class $modify(UniversalPlayLayer, PlayLayer) {
             if (mgr.autoLDM) level->m_lowDetailModeToggled = true;
             if (mgr.disableShake) level->m_disableShakeToggled = true;
         }
+        g_checkpointTicks.clear();
+        mgr.resetTick();
         return PlayLayer::init(level, dontCreateObjects);
     }
 
     void resetLevel() {
+        auto& mgr = MacroManager::get();
+        mgr.releaseAllButtons();
         PlayLayer::resetLevel();
         g_checkpointTicks.clear();
-        MacroManager::get().resetTick();
+        mgr.resetTick();
+    }
+
+    void pauseGame(bool p0) {
+        // Prevent held inputs from sticking while paused
+        MacroManager::get().releaseAllButtons();
+        PlayLayer::pauseGame(p0);
+    }
+
+    void onQuit() {
+        auto& mgr = MacroManager::get();
+        mgr.releaseAllButtons();
+        if (mgr.state == BotState::Playback || mgr.state == BotState::Record) {
+            mgr.state = BotState::Off;
+        }
+        g_checkpointTicks.clear();
+        mgr.resetTick();
+        PlayLayer::onQuit();
     }
 
     void storeCheckpoint(CheckpointObject* cp) {
@@ -81,17 +114,20 @@ class $modify(UniversalPlayLayer, PlayLayer) {
     }
 
     void loadFromCheckpoint(CheckpointObject* cp) {
+        auto& mgr = MacroManager::get();
+        mgr.releaseAllButtons();
         PlayLayer::loadFromCheckpoint(cp);
         if (!g_checkpointTicks.empty()) {
             uint64_t restoredTick = g_checkpointTicks.back();
-            MacroManager::get().currentTick = restoredTick;
-            MacroManager::get().trimAfterTick(restoredTick);
+            mgr.currentTick = restoredTick;
+            mgr.trimAfterTick(restoredTick);
         }
     }
 
     void levelComplete() {
         auto& mgr = MacroManager::get();
-        if (mgr.safeMode && (mgr.state == BotState::Playback || mgr.state == BotState::Pathfinding)) {
+        mgr.releaseAllButtons();
+        if (mgr.safeMode && (mgr.state == BotState::Playback || mgr.state == BotState::Pathfinding || mgr.state == BotState::Record)) {
             this->resetLevel();
             return;
         }

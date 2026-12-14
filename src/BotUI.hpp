@@ -1,6 +1,22 @@
 #pragma once
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Popup.hpp>
+#include <Geode/ui/TextInput.hpp>
+
+class ExportMacroPopup : public geode::Popup {
+protected:
+    geode::TextInput* m_nameInput = nullptr;
+    geode::TextInput* m_authorInput = nullptr;
+    geode::TextInput* m_descInput = nullptr;
+
+    bool init() override;
+    void performExport(bool isGdr2);
+    void onExportGdr(cocos2d::CCObject*);
+    void onExportGdr2(cocos2d::CCObject*);
+
+public:
+    static ExportMacroPopup* create();
+};
 
 class UniversalBotPopup : public geode::Popup {
 protected:
@@ -18,6 +34,7 @@ protected:
     void onSetOff(cocos2d::CCObject*);
     void onSetRecord(cocos2d::CCObject*);
     void onSetPlay(cocos2d::CCObject*);
+    void onToggleBlockInputs(cocos2d::CCObject*);
     void onToggleFrameAdvance(cocos2d::CCObject*);
     void onCycleSpeed(cocos2d::CCObject*);
     void onToggleLDM(cocos2d::CCObject*);
