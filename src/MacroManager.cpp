@@ -51,7 +51,6 @@ void MacroManager::releaseAllButtons() {
 void MacroManager::recordInput(int button, bool down, bool isPlayer1) {
     if (state != BotState::Record || isSimulatingInput) return;
 
-    // Avoid duplicate consecutive identical events on the same tick
     if (!inputs.empty()) {
         const auto& last = inputs.back();
         if (last.tick == currentTick && last.button == button &&
@@ -77,7 +76,6 @@ std::string MacroManager::sanitizeFilename(const std::string& rawName) {
         }),
         cleaned.end()
     );
-    // Trim leading/trailing whitespace
     size_t start = cleaned.find_first_not_of(" \t\r\n");
     if (start == std::string::npos) return "macro";
     size_t end = cleaned.find_last_not_of(" \t\r\n");
@@ -100,7 +98,6 @@ bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
     auto filePath = folder / (safeName + ext);
 
     if (isGdr2) {
-        // Binary GDR2 format with metadata header + packed input frames
         std::ofstream out(filePath, std::ios::binary);
         if (!out.is_open()) return false;
 
@@ -137,7 +134,6 @@ bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
         log::info("Exported GDR2 macro to {}", filePath);
         return true;
     } else {
-        // JSON-based GDR (GDReplay) format with metadata
         matjson::Value root = matjson::Value::object();
         root["format"] = "GDR";
         root["version"] = 1;
@@ -153,7 +149,7 @@ bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
             item["btn"] = act.button;
             item["down"] = act.down;
             item["2p"] = !act.isPlayer1;
-            arr.push(item);
+            arr.push_back(item);
         }
         root["inputs"] = arr;
 
@@ -169,7 +165,6 @@ bool MacroManager::importMacroAuto(const std::string& baseName) {
     std::string safeName = sanitizeFilename(baseName);
     auto folder = getMacroFolder();
 
-    // Try .gdr2, then .gdr, then legacy .ubot.json
     std::vector<std::filesystem::path> candidates = {
         folder / (safeName + ".gdr2"),
         folder / (safeName + ".gdr"),
@@ -235,7 +230,6 @@ bool MacroManager::importMacroFile(const std::filesystem::path& filePath) {
         return true;
     }
 
-    // Parse JSON (.gdr or .ubot.json)
     auto contentRes = file::readString(filePath);
     if (!contentRes) return false;
 
@@ -260,7 +254,6 @@ bool MacroManager::importMacroFile(const std::filesystem::path& filePath) {
             act.down = item["down"].asBool().unwrapOr(false);
             act.isPlayer1 = !item["2p"].asBool().unwrapOr(false);
         } else {
-            // Legacy .ubot.json keys
             act.tick = item["t"].asUInt().unwrapOr(0);
             act.button = item["b"].asInt().unwrapOr(1);
             act.down = item["d"].asBool().unwrapOr(false);

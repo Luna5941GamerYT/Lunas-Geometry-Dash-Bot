@@ -9,15 +9,13 @@ using namespace geode::prelude;
 // ExportMacroPopup (v0.3.1 Dedicated Export UI)
 // ============================================================================
 
-bool ExportMacroPopup::init() {
-    if (!Popup::init(340.f, 235.f, "GJ_square01.png")) return false;
+bool ExportMacroPopup::setup() {
     this->setTitle("Export Macro (v0.3.1)");
 
     auto winSize = m_mainLayer->getContentSize();
     float centerX = winSize.width / 2.f;
     auto& mgr = MacroManager::get();
 
-    // Default macro name from current level or previous metadata
     std::string defaultName = mgr.metadata.name;
     if (defaultName.empty()) {
         if (auto pl = PlayLayer::get(); pl && pl->m_level) {
@@ -27,7 +25,6 @@ bool ExportMacroPopup::init() {
         }
     }
 
-    // Default author name from GD account or previous metadata
     std::string defaultAuthor = mgr.metadata.author;
     if (defaultAuthor.empty()) {
         if (auto gjm = GJAccountManager::sharedState(); gjm && !gjm->m_username.empty()) {
@@ -43,21 +40,18 @@ bool ExportMacroPopup::init() {
         m_mainLayer->addChild(lbl);
     };
 
-    // Macro File Name
     addFieldLabel("Macro File Name:", winSize.height - 46.f);
     m_nameInput = TextInput::create(270.f, "Enter macro file name...");
     m_nameInput->setPosition({ centerX, winSize.height - 68.f });
     m_nameInput->setString(defaultName);
     m_mainLayer->addChild(m_nameInput);
 
-    // Author Name
     addFieldLabel("Author Name:", winSize.height - 94.f);
     m_authorInput = TextInput::create(270.f, "Enter author name...");
     m_authorInput->setPosition({ centerX, winSize.height - 116.f });
     m_authorInput->setString(defaultAuthor);
     m_mainLayer->addChild(m_authorInput);
 
-    // Macro Description
     addFieldLabel("Description:", winSize.height - 142.f);
     m_descInput = TextInput::create(270.f, "Enter macro description...");
     m_descInput->setPosition({ centerX, winSize.height - 164.f });
@@ -66,7 +60,6 @@ bool ExportMacroPopup::init() {
     }
     m_mainLayer->addChild(m_descInput);
 
-    // Two Export Buttons: .gdr and .gdr2
     auto menu = CCMenu::create();
     menu->setPosition({ centerX, 34.f });
     m_mainLayer->addChild(menu);
@@ -134,7 +127,7 @@ void ExportMacroPopup::onExportGdr2(CCObject*) {
 
 ExportMacroPopup* ExportMacroPopup::create() {
     auto ret = new ExportMacroPopup();
-    if (ret && ret->init()) {
+    if (ret && ret->initAnchored(340.f, 235.f, "GJ_square01.png")) {
         ret->autorelease();
         return ret;
     }
@@ -146,8 +139,7 @@ ExportMacroPopup* ExportMacroPopup::create() {
 // UniversalBotPopup
 // ============================================================================
 
-bool UniversalBotPopup::init() {
-    if (!Popup::init(385.f, 275.f, "GJ_square01.png")) return false;
+bool UniversalBotPopup::setup() {
     this->setTitle("UniversalBot v0.3.1");
     auto winSize = m_mainLayer->getContentSize();
 
@@ -303,7 +295,6 @@ void UniversalBotPopup::onImport(CCObject*) {
     auto pl = PlayLayer::get();
     std::string levelName = pl && pl->m_level ? pl->m_level->m_levelName : "custom_macro";
 
-    // Try last exported name first, then level name
     bool loaded = false;
     if (!mgr.metadata.name.empty()) {
         loaded = mgr.importMacroAuto(mgr.metadata.name);
@@ -340,7 +331,10 @@ void UniversalBotPopup::onClear(CCObject*) {
 
 UniversalBotPopup* UniversalBotPopup::create() {
     auto ret = new UniversalBotPopup();
-    if (ret && ret->init()) { ret->autorelease(); return ret; }
+    if (ret && ret->initAnchored(385.f, 275.f, "GJ_square01.png")) {
+        ret->autorelease();
+        return ret;
+    }
     CC_SAFE_DELETE(ret);
     return nullptr;
 }

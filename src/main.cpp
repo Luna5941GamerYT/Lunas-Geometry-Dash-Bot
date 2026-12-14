@@ -53,7 +53,6 @@ class $modify(UniversalGameLayer, GJBaseGameLayer) {
     void handleButton(bool down, int button, bool isPlayer1) {
         auto& mgr = MacroManager::get();
 
-        // Block real player inputs while macro playback is running if enabled
         if (mgr.state == BotState::Playback && mgr.blockPlaybackInputs && !mgr.isSimulatingInput) {
             return;
         }
@@ -92,7 +91,6 @@ class $modify(UniversalPlayLayer, PlayLayer) {
     }
 
     void pauseGame(bool p0) {
-        // Prevent held inputs from sticking while paused
         MacroManager::get().releaseAllButtons();
         PlayLayer::pauseGame(p0);
     }
