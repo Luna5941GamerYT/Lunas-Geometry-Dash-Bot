@@ -6,7 +6,7 @@
   - Fixed tick desync and stuck held buttons when restarting, dying, pausing, or quitting a level.
   - Fixed checkpoint loading so held buttons reset cleanly and inputs after the checkpoint are trimmed properly.
   - Fixed invalid filename characters when exporting macros.
-  - Fixed Safe Mode to also protect recording runs if desired and prevent unintended completions during playback.
+  - Fixed Safe Mode to protect recording and playback runs from unintended level completion.
 
 # v0.3.0
 - Replaced the 3 pause buttons with a single **UBOT** menu button.
