@@ -127,7 +127,7 @@ void ExportMacroPopup::onExportGdr2(CCObject*) {
 
 ExportMacroPopup* ExportMacroPopup::create() {
     auto ret = new ExportMacroPopup();
-    if (ret && ret->initAnchored(340.f, 235.f, "GJ_square01.png")) {
+    if (ret && ret->init(340.f, 235.f, "GJ_square01.png") && ret->setup()) {
         ret->autorelease();
         return ret;
     }
@@ -331,7 +331,7 @@ void UniversalBotPopup::onClear(CCObject*) {
 
 UniversalBotPopup* UniversalBotPopup::create() {
     auto ret = new UniversalBotPopup();
-    if (ret && ret->initAnchored(385.f, 275.f, "GJ_square01.png")) {
+    if (ret && ret->init(385.f, 275.f, "GJ_square01.png") && ret->setup()) {
         ret->autorelease();
         return ret;
     }

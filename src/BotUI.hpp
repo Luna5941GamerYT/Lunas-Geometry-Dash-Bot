@@ -3,13 +3,13 @@
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
 
-class ExportMacroPopup : public geode::Popup<> {
+class ExportMacroPopup : public geode::Popup {
 protected:
     geode::TextInput* m_nameInput = nullptr;
     geode::TextInput* m_authorInput = nullptr;
     geode::TextInput* m_descInput = nullptr;
 
-    bool setup() override;
+    bool setup();
     void performExport(bool isGdr2);
     void onExportGdr(cocos2d::CCObject*);
     void onExportGdr2(cocos2d::CCObject*);
@@ -18,13 +18,13 @@ public:
     static ExportMacroPopup* create();
 };
 
-class UniversalBotPopup : public geode::Popup<> {
+class UniversalBotPopup : public geode::Popup {
 protected:
     cocos2d::CCNode* m_tabContainer = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
     cocos2d::CCLabelBMFont* m_speedLabel = nullptr;
 
-    bool setup() override;
+    bool setup();
     void buildTab(int tab);
     void refreshLabels();
 
