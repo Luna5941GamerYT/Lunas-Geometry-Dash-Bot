@@ -2,7 +2,6 @@
 #include <Geode/Geode.hpp>
 #include <vector>
 #include <string>
-#include <filesystem>
 
 enum class BotState {
     Off,
@@ -60,8 +59,8 @@ public:
     std::string sanitizeFilename(const std::string& rawName);
     bool exportMacroGDR(const MacroMetadata& meta, bool isGdr2);
     bool importMacroAuto(const std::string& baseName);
-    bool importMacroFile(const std::filesystem::path& filePath);
-    std::filesystem::path getMacroFolder();
+    bool importMacroFile(const std::string& filePathStr);
+    std::string getMacroFolderStr();
 
     void downloadMacroFromURL(const std::string& url, const std::string& saveName);
 };

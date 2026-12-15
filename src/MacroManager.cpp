@@ -83,10 +83,10 @@ std::string MacroManager::sanitizeFilename(const std::string& rawName) {
     return cleaned.empty() ? "macro" : cleaned;
 }
 
-std::filesystem::path MacroManager::getMacroFolder() {
+std::string MacroManager::getMacroFolderStr() {
     auto dir = Mod::get()->getSaveDir() / "macros";
     (void)file::createDirectoryAll(dir);
-    return dir;
+    return std::string(dir);
 }
 
 bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
@@ -94,11 +94,11 @@ bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
     std::string safeName = sanitizeFilename(meta.name);
     std::string ext = isGdr2 ? ".gdr2" : ".gdr";
 
-    auto folder = getMacroFolder();
-    auto filePath = folder / (safeName + ext);
+    std::string folderStr = getMacroFolderStr();
+    std::string filePathStr = folderStr + "/" + safeName + ext;
 
     if (isGdr2) {
-        std::ofstream out(filePath, std::ios::binary);
+        std::ofstream out(filePathStr, std::ios::binary);
         if (!out.is_open()) return false;
 
         const char magic[4] = { 'G', 'D', 'R', '2' };
@@ -131,7 +131,7 @@ bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
         }
 
         out.close();
-        log::info("Exported GDR2 macro to {}", filePath);
+        log::info("Exported GDR2 macro to {}", filePathStr);
         return true;
     } else {
         matjson::Value root = matjson::Value::object();
@@ -142,47 +142,53 @@ bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
         root["description"] = meta.description;
         root["framerate"] = meta.framerate > 0.f ? meta.framerate : 240.0f;
 
-        matjson::Value arr = matjson::Value::array();
+        std::vector<matjson::Value> items;
+        items.reserve(inputs.size());
         for (const auto& act : inputs) {
             matjson::Value item = matjson::Value::object();
             item["frame"] = act.tick;
             item["btn"] = act.button;
             item["down"] = act.down;
             item["2p"] = !act.isPlayer1;
-            arr.push_back(item);
+            items.push_back(item);
         }
-        root["inputs"] = arr;
+        root["inputs"] = matjson::Value(items);
 
-        auto res = file::writeString(filePath, root.dump());
+        auto res = file::writeString(filePathStr, root.dump());
         if (!res) return false;
 
-        log::info("Exported GDR macro to {}", filePath);
+        log::info("Exported GDR macro to {}", filePathStr);
         return true;
     }
 }
 
 bool MacroManager::importMacroAuto(const std::string& baseName) {
     std::string safeName = sanitizeFilename(baseName);
-    auto folder = getMacroFolder();
+    std::string folderStr = getMacroFolderStr();
 
-    std::vector<std::filesystem::path> candidates = {
-        folder / (safeName + ".gdr2"),
-        folder / (safeName + ".gdr"),
-        folder / (safeName + ".ubot.json"),
-        folder / baseName
+    std::vector<std::string> candidates = {
+        folderStr + "/" + safeName + ".gdr2",
+        folderStr + "/" + safeName + ".gdr",
+        folderStr + "/" + safeName + ".ubot.json",
+        folderStr + "/" + baseName
     };
 
-    for (const auto& path : candidates) {
-        if (std::filesystem::exists(path)) {
-            if (importMacroFile(path)) return true;
+    for (const auto& pathStr : candidates) {
+        if (std::ifstream(pathStr).good()) {
+            if (importMacroFile(pathStr)) return true;
         }
     }
     return false;
 }
 
-bool MacroManager::importMacroFile(const std::filesystem::path& filePath) {
-    if (filePath.extension() == ".gdr2") {
-        std::ifstream in(filePath, std::ios::binary);
+bool MacroManager::importMacroFile(const std::string& filePathStr) {
+    auto hasSuffix = [](const std::string& str, const std::string& suffix) {
+        return str.size() >= suffix.size() &&
+               str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0;
+    };
+
+    if (hasSuffix(filePathStr, ".gdr2")) {
+        std::ifstream in(filePathStr, std::ios::binary);
         if (!in.is_open()) return false;
 
         char magic[4] = {};
@@ -230,7 +236,7 @@ bool MacroManager::importMacroFile(const std::filesystem::path& filePath) {
         return true;
     }
 
-    auto contentRes = file::readString(filePath);
+    auto contentRes = file::readString(filePathStr);
     if (!contentRes) return false;
 
     auto parsed = matjson::parse(contentRes.unwrap());
@@ -239,8 +245,14 @@ bool MacroManager::importMacroFile(const std::filesystem::path& filePath) {
     auto root = parsed.unwrap();
     if (!root.contains("inputs")) return false;
 
+    std::string fallbackStem = filePathStr;
+    auto slashPos = fallbackStem.find_last_of("/\\");
+    if (slashPos != std::string::npos) fallbackStem = fallbackStem.substr(slashPos + 1);
+    auto dotPos = fallbackStem.find('.');
+    if (dotPos != std::string::npos) fallbackStem = fallbackStem.substr(0, dotPos);
+
     MacroMetadata loadedMeta;
-    loadedMeta.name = root["name"].asString().unwrapOr(filePath.stem().string());
+    loadedMeta.name = root["name"].asString().unwrapOr(fallbackStem);
     loadedMeta.author = root["author"].asString().unwrapOr("");
     loadedMeta.description = root["description"].asString().unwrapOr("");
     loadedMeta.framerate = static_cast<float>(root["framerate"].asDouble().unwrapOr(240.0));
@@ -274,9 +286,9 @@ void MacroManager::downloadMacroFromURL(const std::string& url, const std::strin
         [saveName](web::WebResponse res) {
             if (res.ok()) {
                 auto text = res.string().unwrapOr("");
-                auto folder = Mod::get()->getSaveDir() / "macros";
-                (void)file::createDirectoryAll(folder);
-                (void)file::writeString(folder / (saveName + ".gdr"), text);
+                std::string folderStr = MacroManager::get().getMacroFolderStr();
+                std::string safeName = MacroManager::get().sanitizeFilename(saveName);
+                (void)file::writeString(folderStr + "/" + safeName + ".gdr", text);
                 FLAlertLayer::create("UniversalBot", "Macro downloaded directly to device!", "OK")->show();
             } else {
                 FLAlertLayer::create("Download Failed", "Could not fetch macro from server.", "OK")->show();
