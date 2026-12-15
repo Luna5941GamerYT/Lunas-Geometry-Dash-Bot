@@ -86,7 +86,7 @@ std::string MacroManager::sanitizeFilename(const std::string& rawName) {
 std::string MacroManager::getMacroFolderStr() {
     auto dir = Mod::get()->getSaveDir() / "macros";
     (void)file::createDirectoryAll(dir);
-    return std::string(dir);
+    return dir.string();
 }
 
 bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
