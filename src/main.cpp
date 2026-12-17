@@ -51,8 +51,7 @@ static void updateTrajectoryPreview(PlayLayer* pl) {
     auto* p1 = pl->m_player1;
     CCPoint pos = p1->getPosition();
     double yVel = p1->m_yVelocity;
-    float gravSign = p1->m_isUpsideDown ? -1.0f : 1.0f;
-    float gravity = (p1->m_isGravityFlipped ? -1.0f : 1.0f) * gravSign;
+    float gravity = p1->m_isUpsideDown ? -1.0f : 1.0f;
 
     // Approximate horizontal speed per second in GD units based on speed multiplier
     float speedMult = 1.0f;
