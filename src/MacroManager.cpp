@@ -24,6 +24,17 @@ namespace {
         return audioEngine->m_system;
     }
 
+    std::filesystem::path resolveSaveDirectory() {
+        auto* mod = Mod::get();
+        if (mod) {
+            std::string raw = mod->getSaveDir().string();
+            if (!raw.empty()) {
+                return std::filesystem::path(raw);
+            }
+        }
+        return std::filesystem::current_path();
+    }
+
     void scaleSystemChannels(FMOD::System* sys, float pitchScale) {
         if (!sys) {
             return;
@@ -275,8 +286,7 @@ bool MacroManager::importMacroAuto(const std::string& nameOrLevel) {
         return false;
     }
     std::string safe = sanitizeFilename(nameOrLevel);
-    auto* mod = Mod::get();
-    auto saveDir = mod ? mod->getSaveDir() : std::filesystem::current_path();
+    auto saveDir = resolveSaveDirectory();
 
     for (const std::string& ext : {".gdr2", ".gdr"}) {
         auto candidate = saveDir / (safe + ext);
@@ -436,8 +446,7 @@ bool MacroManager::deserializeMacro(const std::string& content, MacroFormat* out
 }
 
 std::string MacroManager::saveMacroToFile(const std::string& filename, MacroFormat fmt) {
-    auto* mod = Mod::get();
-    auto saveDir = mod ? mod->getSaveDir() : std::filesystem::current_path();
+    auto saveDir = resolveSaveDirectory();
     std::filesystem::create_directories(saveDir);
 
     std::string cleanName = sanitizeFilename(filename.empty() ? macroName : filename);
@@ -476,8 +485,7 @@ bool MacroManager::loadMacroFromFile(const std::string& filepath, std::string* o
 
 std::vector<std::string> MacroManager::listSavedMacros() const {
     std::vector<std::string> results;
-    auto* mod = Mod::get();
-    auto saveDir = mod ? mod->getSaveDir() : std::filesystem::current_path();
+    auto saveDir = resolveSaveDirectory();
     if (!std::filesystem::exists(saveDir)) {
         return results;
     }
