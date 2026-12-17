@@ -5,6 +5,7 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
 #include <vector>
+#include <cmath>
 #include "MacroManager.hpp"
 #include "BotUI.hpp"
 
@@ -17,35 +18,73 @@ $execute {
     MacroManager::get().loadSettings();
 }
 
+static void clearTrajectoryNode() {
+    if (g_trajectoryNode) {
+        g_trajectoryNode->clear();
+        g_trajectoryNode->removeFromParent();
+        g_trajectoryNode = nullptr;
+    }
+}
+
 static void updateTrajectoryPreview(PlayLayer* pl) {
     auto& mgr = MacroManager::get();
-    if (!pl || !pl->m_player1) return;
+    if (!pl || !pl->m_player1 || pl->m_isPaused || pl->m_player1->m_isDead) {
+        if (g_trajectoryNode) g_trajectoryNode->clear();
+        return;
+    }
 
     if (!mgr.showTrajectory) {
         if (g_trajectoryNode) g_trajectoryNode->clear();
         return;
     }
 
-    if (!g_trajectoryNode) {
+    auto* parentLayer = pl->m_objectLayer ? static_cast<CCNode*>(pl->m_objectLayer) : static_cast<CCNode*>(pl);
+    if (!g_trajectoryNode || g_trajectoryNode->getParent() != parentLayer) {
+        clearTrajectoryNode();
         g_trajectoryNode = CCDrawNode::create();
         g_trajectoryNode->setID("universalbot-trajectory"_spr);
-        pl->addChild(g_trajectoryNode, 999);
+        parentLayer->addChild(g_trajectoryNode, 999);
     }
 
     g_trajectoryNode->clear();
 
-    CCPoint pos = pl->m_player1->getPosition();
-    float velY = static_cast<float>(pl->m_player1->m_yVelocity);
-    float velX = pl->m_player1->m_playerSpeed * 10.4f;
-    float gravity = 0.6f * (pl->m_player1->m_isUpsideDown ? -1.f : 1.f);
-    float stepDt = 1.0f / std::max(60.0f, mgr.tps);
+    auto* p1 = pl->m_player1;
+    CCPoint pos = p1->getPosition();
+    double yVel = p1->m_yVelocity;
+    float gravSign = p1->m_isUpsideDown ? -1.0f : 1.0f;
+    float gravity = (p1->m_isGravityFlipped ? -1.0f : 1.0f) * gravSign;
 
-    for (int i = 1; i <= 28; ++i) {
-        float t = stepDt * static_cast<float>(i) * 18.0f;
-        float px = pos.x + velX * t;
-        float py = pos.y + velY * t - 0.5f * gravity * t * t;
-        float alpha = std::max(0.12f, 0.85f - static_cast<float>(i) * 0.025f);
-        g_trajectoryNode->drawDot({ px, py }, 2.2f, { 0.2f, 0.9f, 1.0f, alpha });
+    // Approximate horizontal speed per second in GD units based on speed multiplier
+    float speedMult = 1.0f;
+    if (p1->m_playerSpeed == 0.7f) speedMult = 0.7f;
+    else if (p1->m_playerSpeed == 0.9f) speedMult = 0.9f;
+    else if (p1->m_playerSpeed == 1.1f) speedMult = 1.1f;
+    else if (p1->m_playerSpeed == 1.3f) speedMult = 1.3f;
+    else if (p1->m_playerSpeed == 1.6f) speedMult = 1.6f;
+    else if (p1->m_playerSpeed > 0.1f) speedMult = p1->m_playerSpeed;
+
+    float velX = 311.58f * speedMult;
+    float floorY = pl->m_groundLayer ? (pl->m_groundLayer->getPositionY() + 90.0f) : 105.0f;
+    float stepDt = 1.0f / std::max(60.0f, mgr.tps);
+    float simGravity = 2350.0f * gravity;
+
+    float simX = pos.x;
+    float simY = pos.y;
+    float simVy = static_cast<float>(yVel);
+
+    for (int i = 1; i <= 36; ++i) {
+        float dt = stepDt * 3.0f;
+        simX += velX * dt;
+        simVy -= simGravity * dt;
+        simY += simVy * dt;
+
+        if (gravity > 0.0f && simY <= floorY) {
+            simY = floorY;
+            simVy = 0.0f;
+        }
+
+        float alpha = std::max(0.15f, 0.90f - static_cast<float>(i) * 0.02f);
+        g_trajectoryNode->drawDot({ simX, simY }, 2.6f, { 0.15f, 0.95f, 1.0f, alpha });
     }
 }
 
@@ -143,13 +182,14 @@ class $modify(UniversalPlayLayer, PlayLayer) {
 
     void pauseGame(bool p0) {
         MacroManager::get().releaseAllButtons();
+        if (g_trajectoryNode) g_trajectoryNode->clear();
         PlayLayer::pauseGame(p0);
     }
 
     void onQuit() {
         auto& mgr = MacroManager::get();
         mgr.releaseAllButtons();
-        g_trajectoryNode = nullptr;
+        clearTrajectoryNode();
         if (mgr.state == BotState::Playback || mgr.state == BotState::Record) {
             mgr.state = BotState::Off;
         }
