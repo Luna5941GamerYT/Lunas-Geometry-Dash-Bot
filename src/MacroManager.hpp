@@ -1,7 +1,11 @@
 #pragma once
+
 #include <Geode/Geode.hpp>
 #include <vector>
 #include <string>
+#include <cstdint>
+
+using namespace geode::prelude;
 
 enum class BotState {
     Off,
@@ -10,18 +14,16 @@ enum class BotState {
     Pathfinding
 };
 
-struct MacroInput {
+enum class MacroFormat {
+    GDR,
+    GDR2
+};
+
+struct RecordedAction {
     uint64_t tick;
     int button;
     bool down;
     bool isPlayer1;
-};
-
-struct MacroMetadata {
-    std::string name;
-    std::string author;
-    std::string description;
-    float framerate = 240.0f;
 };
 
 class MacroManager {
@@ -29,48 +31,58 @@ public:
     static MacroManager& get();
 
     BotState state = BotState::Off;
+    MacroFormat exportFormat = MacroFormat::GDR2;
+
+    std::vector<RecordedAction> inputs;
     uint64_t currentTick = 0;
     size_t playbackIndex = 0;
-    std::vector<MacroInput> inputs;
-    MacroMetadata metadata;
-
-    // Internal flag to separate bot-injected inputs from real human inputs
     bool isSimulatingInput = false;
 
-    // Bot & Gameplay Toggles
-    bool safeMode = true;
-    bool blockPlaybackInputs = true;
-    bool noclip = false;
-    bool showTrajectory = false;
-    bool frameAdvance = false;
-    int advanceFramesQueued = 0;
-
-    // TPS & Speedhack + Audio
-    float tps = 240.0f;
+    // Speedhack, TPS & Audio controls
     float speedhack = 1.0f;
+    float tps = 240.0f;
     bool speedhackAudio = true;
 
-    // Visual & Performance Toggles (LDM + No Shake)
+    // Gameplay / Visual / Safety options
     bool autoLDM = false;
     bool disableShake = false;
+    bool safeMode = true;
+    bool frameAdvance = false;
+    int advanceFramesQueued = 0;
+    bool noclip = false;
+    bool showTrajectory = false;
+    bool blockPlaybackInputs = false;
+
+    // Macro export metadata
+    std::string macroName = "UnnamedMacro";
+    std::string macroAuthor = "Luna5941GamerYT";
+    std::string levelName = "Level";
+    int levelId = 0;
+    float baseFPS = 240.0f;
 
     void loadSettings();
     void saveSettings();
 
-    void setTPS(float newTPS);
-    void setSpeedhack(float newSpeed);
-    void applySpeedhackAudio();
-
     void resetTick();
-    void releaseAllButtons();
-    void recordInput(int button, bool down, bool isPlayer1);
     void trimAfterTick(uint64_t tick);
+    void recordInput(int button, bool down, bool isPlayer1);
+    void releaseAllButtons();
 
-    std::string sanitizeFilename(const std::string& rawName);
-    bool exportMacroGDR(const MacroMetadata& meta, bool isGdr2);
-    bool importMacroAuto(const std::string& baseName);
-    bool importMacroFile(const std::string& filePathStr);
-    std::string getMacroFolderStr();
+    void startRecording();
+    void startPlayback();
+    void stopBot();
+    void clearInputs();
 
-    void downloadMacroFromURL(const std::string& url, const std::string& saveName);
+    void setSpeedhack(float value);
+    void setTPS(float value);
+    void applySpeedhackAudio();
+    void resetAudioPitch();
+    void stepFrameAdvance(int frames = 1);
+
+    std::string serializeMacro(MacroFormat fmt) const;
+    bool deserializeMacro(const std::string& content, MacroFormat* outFormat = nullptr);
+
+    std::string saveMacroToFile(const std::string& filename, MacroFormat fmt);
+    bool loadMacroFromFile(const std::string& filepath, std::string* outError = nullptr);
+    std::vector<std::string> listSavedMacros() const;
 };

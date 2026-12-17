@@ -53,7 +53,6 @@ static void updateTrajectoryPreview(PlayLayer* pl) {
     double yVel = p1->m_yVelocity;
     float gravity = p1->m_isUpsideDown ? -1.0f : 1.0f;
 
-    // Approximate horizontal speed per second in GD units based on speed multiplier
     float speedMult = 1.0f;
     if (p1->m_playerSpeed == 0.7f) speedMult = 0.7f;
     else if (p1->m_playerSpeed == 0.9f) speedMult = 0.9f;
@@ -90,20 +89,29 @@ static void updateTrajectoryPreview(PlayLayer* pl) {
 class $modify(UniversalScheduler, CCScheduler) {
     void update(float dt) {
         auto& mgr = MacroManager::get();
-        if (PlayLayer::get() && !PlayLayer::get()->m_isPaused) {
+        auto* pl = PlayLayer::get();
+        bool activeGameplay = (pl && !pl->m_isPaused && !pl->m_player1->m_isDead);
+
+        if (activeGameplay) {
             if (mgr.frameAdvance) {
                 if (mgr.advanceFramesQueued <= 0) {
-                    mgr.applySpeedhackAudio();
+                    mgr.resetAudioPitch();
                     return;
                 }
                 mgr.advanceFramesQueued--;
                 dt = 1.0f / std::max(10.0f, mgr.tps);
+                mgr.resetAudioPitch();
             } else if (mgr.speedhack != 1.0f && mgr.speedhack > 0.01f) {
                 dt *= mgr.speedhack;
+                mgr.applySpeedhackAudio();
+            } else {
+                mgr.resetAudioPitch();
             }
+        } else {
+            mgr.resetAudioPitch();
         }
+
         CCScheduler::update(dt);
-        mgr.applySpeedhackAudio();
     }
 };
 
@@ -181,6 +189,7 @@ class $modify(UniversalPlayLayer, PlayLayer) {
 
     void pauseGame(bool p0) {
         MacroManager::get().releaseAllButtons();
+        MacroManager::get().resetAudioPitch();
         if (g_trajectoryNode) g_trajectoryNode->clear();
         PlayLayer::pauseGame(p0);
     }
@@ -188,6 +197,7 @@ class $modify(UniversalPlayLayer, PlayLayer) {
     void onQuit() {
         auto& mgr = MacroManager::get();
         mgr.releaseAllButtons();
+        mgr.resetAudioPitch();
         clearTrajectoryNode();
         if (mgr.state == BotState::Playback || mgr.state == BotState::Record) {
             mgr.state = BotState::Off;
@@ -216,6 +226,7 @@ class $modify(UniversalPlayLayer, PlayLayer) {
     void levelComplete() {
         auto& mgr = MacroManager::get();
         mgr.releaseAllButtons();
+        mgr.resetAudioPitch();
         if (mgr.safeMode && (mgr.state == BotState::Playback || mgr.state == BotState::Pathfinding || mgr.state == BotState::Record)) {
             this->resetLevel();
             return;
