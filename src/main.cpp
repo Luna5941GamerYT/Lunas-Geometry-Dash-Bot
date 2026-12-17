@@ -4,15 +4,49 @@
 #include <Geode/modify/CCScheduler.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/ui/BasedButtonSprite.hpp>
+#include <vector>
 #include "MacroManager.hpp"
 #include "BotUI.hpp"
 
 using namespace geode::prelude;
 
 static std::vector<uint64_t> g_checkpointTicks;
+static CCDrawNode* g_trajectoryNode = nullptr;
 
 $execute {
     MacroManager::get().loadSettings();
+}
+
+static void updateTrajectoryPreview(PlayLayer* pl) {
+    auto& mgr = MacroManager::get();
+    if (!pl || !pl->m_player1) return;
+
+    if (!mgr.showTrajectory) {
+        if (g_trajectoryNode) g_trajectoryNode->clear();
+        return;
+    }
+
+    if (!g_trajectoryNode) {
+        g_trajectoryNode = CCDrawNode::create();
+        g_trajectoryNode->setID("universalbot-trajectory"_spr);
+        pl->addChild(g_trajectoryNode, 999);
+    }
+
+    g_trajectoryNode->clear();
+
+    CCPoint pos = pl->m_player1->getPosition();
+    float velY = static_cast<float>(pl->m_player1->m_yVelocity);
+    float velX = pl->m_player1->m_playerSpeed * 10.4f;
+    float gravity = 0.6f * (pl->m_player1->m_isUpsideDown ? -1.f : 1.f);
+    float stepDt = 1.0f / std::max(60.0f, mgr.tps);
+
+    for (int i = 1; i <= 28; ++i) {
+        float t = stepDt * static_cast<float>(i) * 18.0f;
+        float px = pos.x + velX * t;
+        float py = pos.y + velY * t - 0.5f * gravity * t * t;
+        float alpha = std::max(0.12f, 0.85f - static_cast<float>(i) * 0.025f);
+        g_trajectoryNode->drawDot({ px, py }, 2.2f, { 0.2f, 0.9f, 1.0f, alpha });
+    }
 }
 
 class $modify(UniversalScheduler, CCScheduler) {
@@ -20,14 +54,18 @@ class $modify(UniversalScheduler, CCScheduler) {
         auto& mgr = MacroManager::get();
         if (PlayLayer::get() && !PlayLayer::get()->m_isPaused) {
             if (mgr.frameAdvance) {
-                if (mgr.advanceFramesQueued <= 0) return;
+                if (mgr.advanceFramesQueued <= 0) {
+                    mgr.applySpeedhackAudio();
+                    return;
+                }
                 mgr.advanceFramesQueued--;
-                dt = 1.0f / 240.0f;
-            } else if (mgr.speedhack != 1.0f && mgr.speedhack > 0.05f) {
+                dt = 1.0f / std::max(10.0f, mgr.tps);
+            } else if (mgr.speedhack != 1.0f && mgr.speedhack > 0.01f) {
                 dt *= mgr.speedhack;
             }
         }
         CCScheduler::update(dt);
+        mgr.applySpeedhackAudio();
     }
 };
 
@@ -48,6 +86,10 @@ class $modify(UniversalGameLayer, GJBaseGameLayer) {
 
         GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
         mgr.currentTick++;
+
+        if (auto pl = typeinfo_cast<PlayLayer*>(this)) {
+            updateTrajectoryPreview(pl);
+        }
     }
 
     void handleButton(bool down, int button, bool isPlayer1) {
@@ -73,6 +115,7 @@ class $modify(UniversalGameLayer, GJBaseGameLayer) {
 class $modify(UniversalPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         auto& mgr = MacroManager::get();
+        g_trajectoryNode = nullptr;
         if (level) {
             if (mgr.autoLDM) level->m_lowDetailModeToggled = true;
             if (mgr.disableShake) level->m_disableShakeToggled = true;
@@ -82,9 +125,17 @@ class $modify(UniversalPlayLayer, PlayLayer) {
         return PlayLayer::init(level, dontCreateObjects);
     }
 
+    void destroyPlayer(PlayerObject* player, GameObject* object) {
+        if (MacroManager::get().noclip) {
+            return;
+        }
+        PlayLayer::destroyPlayer(player, object);
+    }
+
     void resetLevel() {
         auto& mgr = MacroManager::get();
         mgr.releaseAllButtons();
+        if (g_trajectoryNode) g_trajectoryNode->clear();
         PlayLayer::resetLevel();
         g_checkpointTicks.clear();
         mgr.resetTick();
@@ -98,6 +149,7 @@ class $modify(UniversalPlayLayer, PlayLayer) {
     void onQuit() {
         auto& mgr = MacroManager::get();
         mgr.releaseAllButtons();
+        g_trajectoryNode = nullptr;
         if (mgr.state == BotState::Playback || mgr.state == BotState::Record) {
             mgr.state = BotState::Off;
         }

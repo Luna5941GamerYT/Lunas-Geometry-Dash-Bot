@@ -23,6 +23,9 @@ protected:
     cocos2d::CCNode* m_tabContainer = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
     cocos2d::CCLabelBMFont* m_speedLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_tpsLabel = nullptr;
+    geode::TextInput* m_speedInput = nullptr;
+    geode::TextInput* m_tpsInput = nullptr;
 
     bool setup();
     void buildTab(int tab);
@@ -36,7 +39,13 @@ protected:
     void onSetPlay(cocos2d::CCObject*);
     void onToggleBlockInputs(cocos2d::CCObject*);
     void onToggleFrameAdvance(cocos2d::CCObject*);
+    void onApplySpeedInput(cocos2d::CCObject*);
+    void onApplyTPSInput(cocos2d::CCObject*);
     void onCycleSpeed(cocos2d::CCObject*);
+    void onCycleTPS(cocos2d::CCObject*);
+    void onToggleSpeedAudio(cocos2d::CCObject*);
+    void onToggleNoclip(cocos2d::CCObject*);
+    void onToggleTrajectory(cocos2d::CCObject*);
     void onToggleLDM(cocos2d::CCObject*);
     void onToggleShake(cocos2d::CCObject*);
     void onToggleSafeMode(cocos2d::CCObject*);

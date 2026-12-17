@@ -2,6 +2,7 @@
 #include <Geode/utils/web.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/utils/async.hpp>
+#include <fmod.hpp>
 #include <matjson.hpp>
 #include <fstream>
 #include <algorithm>
@@ -20,6 +21,9 @@ void MacroManager::loadSettings() {
     autoLDM = mod->getSettingValue<bool>("auto-ldm");
     disableShake = mod->getSettingValue<bool>("disable-shake");
     blockPlaybackInputs = mod->getSettingValue<bool>("block-playback-inputs");
+    noclip = mod->getSettingValue<bool>("default-noclip");
+    showTrajectory = mod->getSettingValue<bool>("default-show-trajectory");
+    speedhackAudio = mod->getSettingValue<bool>("speedhack-audio");
 }
 
 void MacroManager::saveSettings() {
@@ -28,6 +32,45 @@ void MacroManager::saveSettings() {
     mod->setSettingValue<bool>("auto-ldm", autoLDM);
     mod->setSettingValue<bool>("disable-shake", disableShake);
     mod->setSettingValue<bool>("block-playback-inputs", blockPlaybackInputs);
+    mod->setSettingValue<bool>("default-noclip", noclip);
+    mod->setSettingValue<bool>("default-show-trajectory", showTrajectory);
+    mod->setSettingValue<bool>("speedhack-audio", speedhackAudio);
+}
+
+void MacroManager::setTPS(float newTPS) {
+    if (newTPS < 10.0f) newTPS = 10.0f;
+    if (newTPS > 2000.0f) newTPS = 2000.0f;
+    tps = newTPS;
+    metadata.framerate = tps;
+}
+
+void MacroManager::setSpeedhack(float newSpeed) {
+    if (newSpeed < 0.05f) newSpeed = 0.05f;
+    if (newSpeed > 10.0f) newSpeed = 10.0f;
+    speedhack = newSpeed;
+    applySpeedhackAudio();
+}
+
+void MacroManager::applySpeedhackAudio() {
+    if (!speedhackAudio) return;
+
+    auto engine = FMODAudioEngine::sharedEngine();
+    if (!engine) return;
+
+    auto* system = engine->m_system;
+    if (!system) return;
+
+    int channels = 0;
+    system->getChannelsPlaying(&channels, nullptr);
+    for (int i = 0; i < channels; ++i) {
+        FMOD::Channel* ch = nullptr;
+        if (system->getChannel(i, &ch) == FMOD_OK && ch) {
+            bool playing = false;
+            if (ch->isPlaying(&playing) == FMOD_OK && playing) {
+                ch->setPitch(speedhack);
+            }
+        }
+    }
 }
 
 void MacroManager::resetTick() {
@@ -97,6 +140,8 @@ bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
     std::string folderStr = getMacroFolderStr();
     std::string filePathStr = folderStr + "/" + safeName + ext;
 
+    float fps = meta.framerate > 0.f ? meta.framerate : tps;
+
     if (isGdr2) {
         std::ofstream out(filePathStr, std::ios::binary);
         if (!out.is_open()) return false;
@@ -116,7 +161,6 @@ bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
         writeStr(meta.author);
         writeStr(meta.description);
 
-        float fps = meta.framerate > 0.f ? meta.framerate : 240.0f;
         out.write(reinterpret_cast<const char*>(&fps), sizeof(fps));
 
         uint64_t count = static_cast<uint64_t>(inputs.size());
@@ -140,7 +184,7 @@ bool MacroManager::exportMacroGDR(const MacroMetadata& meta, bool isGdr2) {
         root["name"] = meta.name.empty() ? safeName : meta.name;
         root["author"] = meta.author;
         root["description"] = meta.description;
-        root["framerate"] = meta.framerate > 0.f ? meta.framerate : 240.0f;
+        root["framerate"] = fps;
 
         std::vector<matjson::Value> items;
         items.reserve(inputs.size());
@@ -231,6 +275,7 @@ bool MacroManager::importMacroFile(const std::string& filePathStr) {
         }
 
         metadata = loadedMeta;
+        if (metadata.framerate > 0.f) tps = metadata.framerate;
         inputs = std::move(loadedInputs);
         resetTick();
         return true;
@@ -275,6 +320,7 @@ bool MacroManager::importMacroFile(const std::string& filePathStr) {
     }
 
     metadata = loadedMeta;
+    if (metadata.framerate > 0.f) tps = metadata.framerate;
     inputs = std::move(loadedInputs);
     resetTick();
     return true;

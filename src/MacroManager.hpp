@@ -40,9 +40,15 @@ public:
     // Bot & Gameplay Toggles
     bool safeMode = true;
     bool blockPlaybackInputs = true;
+    bool noclip = false;
+    bool showTrajectory = false;
     bool frameAdvance = false;
     int advanceFramesQueued = 0;
+
+    // TPS & Speedhack + Audio
+    float tps = 240.0f;
     float speedhack = 1.0f;
+    bool speedhackAudio = true;
 
     // Visual & Performance Toggles (LDM + No Shake)
     bool autoLDM = false;
@@ -50,6 +56,10 @@ public:
 
     void loadSettings();
     void saveSettings();
+
+    void setTPS(float newTPS);
+    void setSpeedhack(float newSpeed);
+    void applySpeedhackAudio();
 
     void resetTick();
     void releaseAllButtons();
