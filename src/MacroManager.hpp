@@ -26,6 +26,15 @@ struct RecordedAction {
     bool isPlayer1;
 };
 
+struct MacroMetadata {
+    std::string name = "UnnamedMacro";
+    std::string author = "Luna5941GamerYT";
+    std::string description;
+    std::string levelName = "Level";
+    int levelId = 0;
+    float framerate = 240.0f;
+};
+
 class MacroManager {
 public:
     static MacroManager& get();
@@ -54,6 +63,7 @@ public:
     bool blockPlaybackInputs = false;
 
     // Macro export metadata
+    MacroMetadata metadata;
     std::string macroName = "UnnamedMacro";
     std::string macroAuthor = "Luna5941GamerYT";
     std::string levelName = "Level";
@@ -78,6 +88,10 @@ public:
     void applySpeedhackAudio();
     void resetAudioPitch();
     void stepFrameAdvance(int frames = 1);
+
+    std::string sanitizeFilename(const std::string& raw) const;
+    bool exportMacroGDR(const MacroMetadata& meta, bool isGdr2);
+    bool importMacroAuto(const std::string& nameOrLevel);
 
     std::string serializeMacro(MacroFormat fmt) const;
     bool deserializeMacro(const std::string& content, MacroFormat* outFormat = nullptr);
