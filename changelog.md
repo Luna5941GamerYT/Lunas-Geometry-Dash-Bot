@@ -1,3 +1,8 @@
+# v0.3.2
+- Added **TPS Changer** (custom ticks-per-second value + quick presets like 60, 120, 240, 360 TPS) synced with macro metadata framerate.
+- Added custom **Speedhack** numeric input (`0.05` to `10.0`) with **Speedhack Audio** pitch scaling via FMOD channels.
+- Added built-in **Noclip** toggle (`destroyPlayer` / death prevention) and **Show Trajectory** path preview in-level.
+
 # v0.3.1
 - Added a dedicated **Export Macro UI** popup with fields for **Macro File Name**, **Description**, and **Author Name**.
 - Added two separate export buttons to save macros in **`.gdr`** or **`.gdr2`** format (plus `.gdr` / `.gdr2` / `.ubot.json` loading support).

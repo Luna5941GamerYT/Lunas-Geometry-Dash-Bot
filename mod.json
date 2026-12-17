@@ -8,9 +8,9 @@
 	},
 	"id": "luna5941gameryt.universalbot",
 	"name": "UniversalBot",
-	"version": "v0.3.1",
+	"version": "v0.3.2",
 	"developer": "Luna5941GamerYT",
-	"description": "Cross-version macro bot, visual toggles, and ILL pathfinder.",
+	"description": "Cross-version macro bot, TPS changer, custom speedhack + audio, noclip, and trajectory.",
 	"settings": {
 		"default-safe-mode": {
 			"type": "bool",
@@ -34,6 +34,24 @@
 			"type": "bool",
 			"name": "Disable Inputs During Playback",
 			"description": "Block manual player clicks/taps while a macro is playing so you do not mess up playback.",
+			"default": true
+		},
+		"default-noclip": {
+			"type": "bool",
+			"name": "Noclip Enabled by Default",
+			"description": "Start levels with built-in Noclip active.",
+			"default": false
+		},
+		"default-show-trajectory": {
+			"type": "bool",
+			"name": "Show Trajectory by Default",
+			"description": "Draw predicted player trajectory points in-level.",
+			"default": false
+		},
+		"speedhack-audio": {
+			"type": "bool",
+			"name": "Speedhack Audio Pitch Scaling",
+			"description": "Scale FMOD channel pitch with speedhack value.",
 			"default": true
 		}
 	}

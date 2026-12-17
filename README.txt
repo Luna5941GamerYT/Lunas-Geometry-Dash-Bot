@@ -1,7 +1,6 @@
-This is my Bot That works on 2.2091, Geode 6.1.0 (UniversalBot v0.3.1)
-How it works:
-1st Bot a level you want (use Practice Mode / Speedhack / Frame Advance)
-2nd When done botting, switch to Play mode (manual inputs are blocked automatically if enabled)
-3rd Pause the level, open UBOT, and click Export
-4th Enter your Macro File Name, Author Name, and Description
-5th Save as either a .gdr or .gdr2 file!
+This is my Bot That works on 2.2091, Geode 6.1.0 (UniversalBot v0.3.2)
+Features in v0.3.2:
+- TPS Changer: set any custom TPS value (default 240 TPS)
+- Custom Speedhack + Audio: type any speedhack number and scale FMOD audio pitch along with it
+- Noclip: built-in hazard/death bypass
+- Show Trajectory: live trajectory preview points while playing/botting
